@@ -1,12 +1,12 @@
-import { createClient } from '@supabase/supabase-js';
-import { projectId, publicAnonKey } from './info';
+import { createClient } from "@supabase/supabase-js";
+import { projectId, publicAnonKey } from "./info";
 
 const supabaseUrl = `https://${projectId}.supabase.co`;
 
 export const supabase = createClient(supabaseUrl, publicAnonKey, {
   auth: {
     persistSession: true,
-    storageKey: 'algodaily-auth',
+    storageKey: "algodaily-auth",
     autoRefreshToken: true,
     detectSessionInUrl: true,
   },
@@ -22,7 +22,7 @@ export interface UserProgress {
   id: string;
   user_id: string;
   problem_id: string;
-  status: 'not_started' | 'in_progress' | 'completed';
+  status: "not_started" | "in_progress" | "completed";
   time_spent: number;
   code_solution?: string;
   attempts: number;
@@ -37,6 +37,7 @@ export interface UserProfile {
   avatar_url?: string;
   preferred_language: string;
   weekly_goal: number;
+  weekly_progress: number;
   current_streak: number;
   longest_streak: number;
   total_problems_solved: number;
@@ -53,7 +54,7 @@ export interface Problem {
   id: string;
   title: string;
   title_ko: string;
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: "easy" | "medium" | "hard";
   category: string;
   category_ko: string;
   description: string;
@@ -80,16 +81,20 @@ export interface UserBookmarks {
 }
 
 // 실시간 구독을 위한 헬퍼 함수들
-export const subscribeToUserProgress = (userId: string, callback: (payload: any) => void) => {
+export const subscribeToUserProgress = (
+  userId: string,
+  callback: (payload: any) => void
+) => {
   return supabase
-    .channel('user_progress_changes')
-    .on('postgres_changes', 
-      { 
-        event: '*', 
-        schema: 'public', 
-        table: 'user_progress',
-        filter: `user_id=eq.${userId}`
-      }, 
+    .channel("user_progress_changes")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "user_progress",
+        filter: `user_id=eq.${userId}`,
+      },
       callback
     )
     .subscribe();
@@ -97,13 +102,14 @@ export const subscribeToUserProgress = (userId: string, callback: (payload: any)
 
 export const subscribeToLeaderboard = (callback: (payload: any) => void) => {
   return supabase
-    .channel('leaderboard_changes')
-    .on('postgres_changes', 
-      { 
-        event: '*', 
-        schema: 'public', 
-        table: 'user_profiles'
-      }, 
+    .channel("leaderboard_changes")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "user_profiles",
+      },
       callback
     )
     .subscribe();

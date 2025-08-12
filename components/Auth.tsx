@@ -1,23 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from '../utils/supabase/client';
-import { Button } from './ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { toast } from 'sonner@2.0.3';
-import { 
-  User, 
-  Mail, 
-  Lock, 
-  LogIn, 
-  UserPlus, 
-  Github, 
+import React, { useState, useEffect } from "react";
+import { supabase } from "../utils/supabase/client";
+import { Button } from "./ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { toast } from "sonner";
+import {
+  User,
+  Mail,
+  Lock,
+  LogIn,
+  UserPlus,
+  Github,
   Chrome,
   Loader2,
   CheckCircle,
-  Code
-} from 'lucide-react';
+  Code,
+} from "lucide-react";
 
 interface AuthProps {
   onAuthSuccess: (user: any) => void;
@@ -25,10 +31,10 @@ interface AuthProps {
 
 export function Auth({ onAuthSuccess }: AuthProps) {
   const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
 
   useEffect(() => {
     // 기존 세션 확인
@@ -37,12 +43,14 @@ export function Auth({ onAuthSuccess }: AuthProps) {
 
   const checkExistingSession = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (session?.user) {
         onAuthSuccess(session.user);
       }
     } catch (error) {
-      console.error('세션 확인 중 오류:', error);
+      console.error("세션 확인 중 오류:", error);
     }
   };
 
@@ -51,7 +59,7 @@ export function Auth({ onAuthSuccess }: AuthProps) {
     setLoading(true);
 
     try {
-      if (authMode === 'signup') {
+      if (authMode === "signup") {
         // 회원가입
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -59,16 +67,16 @@ export function Auth({ onAuthSuccess }: AuthProps) {
           options: {
             data: {
               name: name,
-              preferred_language: 'ko'
-            }
-          }
+              preferred_language: "ko",
+            },
+          },
         });
 
         if (error) throw error;
 
         if (data.user) {
-          toast.success('회원가입이 완료되었습니다! 로그인해주세요.');
-          setAuthMode('signin');
+          toast.success("회원가입이 완료되었습니다! 로그인해주세요.");
+          setAuthMode("signin");
         }
       } else {
         // 로그인
@@ -80,40 +88,41 @@ export function Auth({ onAuthSuccess }: AuthProps) {
         if (error) throw error;
 
         if (data.user) {
-          toast.success('로그인되었습니다! 🎉');
+          toast.success("로그인되었습니다! 🎉");
           onAuthSuccess(data.user);
         }
       }
     } catch (error: any) {
-      console.error('인증 오류:', error);
+      console.error("인증 오류:", error);
       toast.error(`인증 실패: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSocialAuth = async (provider: 'google' | 'github') => {
+  const handleSocialAuth = async (provider: "google" | "github") => {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { data: _data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
           redirectTo: window.location.origin,
           queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          }
-        }
+            access_type: "offline",
+            prompt: "consent",
+          },
+        },
       });
 
       if (error) throw error;
 
       // OAuth는 리다이렉트를 통해 처리되므로 여기서는 성공 메시지만 표시
-      toast.info(`${provider === 'google' ? 'Google' : 'GitHub'}로 인증 중입니다...`);
-      
+      toast.info(
+        `${provider === "google" ? "Google" : "GitHub"}로 인증 중입니다...`
+      );
     } catch (error: any) {
-      console.error('소셜 인증 오류:', error);
+      console.error("소셜 인증 오류:", error);
       toast.error(`소셜 인증 실패: ${error.message}`);
       setLoading(false);
     }
@@ -135,7 +144,10 @@ export function Auth({ onAuthSuccess }: AuthProps) {
         </CardHeader>
 
         <CardContent>
-          <Tabs value={authMode} onValueChange={(value) => setAuthMode(value as 'signin' | 'signup')}>
+          <Tabs
+            value={authMode}
+            onValueChange={(value) => setAuthMode(value as "signin" | "signup")}
+          >
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">로그인</TabsTrigger>
               <TabsTrigger value="signup">회원가입</TabsTrigger>
@@ -254,7 +266,9 @@ export function Auth({ onAuthSuccess }: AuthProps) {
               <div className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">또는</span>
+              <span className="bg-background px-2 text-muted-foreground">
+                또는
+              </span>
             </div>
           </div>
 
@@ -262,7 +276,7 @@ export function Auth({ onAuthSuccess }: AuthProps) {
             <Button
               variant="outline"
               className="w-full"
-              onClick={() => handleSocialAuth('google')}
+              onClick={() => handleSocialAuth("google")}
               disabled={loading}
             >
               <Chrome className="h-4 w-4 mr-2" />
@@ -272,7 +286,7 @@ export function Auth({ onAuthSuccess }: AuthProps) {
             <Button
               variant="outline"
               className="w-full"
-              onClick={() => handleSocialAuth('github')}
+              onClick={() => handleSocialAuth("github")}
               disabled={loading}
             >
               <Github className="h-4 w-4 mr-2" />
@@ -284,7 +298,9 @@ export function Auth({ onAuthSuccess }: AuthProps) {
             <div className="flex items-start space-x-2">
               <CheckCircle className="h-4 w-4 text-blue-500 mt-0.5" />
               <div className="text-sm text-blue-800 dark:text-blue-200">
-                <p className="font-medium mb-1">로그인하면 이런 기능을 사용할 수 있어요:</p>
+                <p className="font-medium mb-1">
+                  로그인하면 이런 기능을 사용할 수 있어요:
+                </p>
                 <ul className="text-xs space-y-1">
                   <li>• 여러 기기에서 진도 동기화</li>
                   <li>• 개인화된 문제 추천</li>
@@ -301,17 +317,23 @@ export function Auth({ onAuthSuccess }: AuthProps) {
 }
 
 // 사용자 프로필 간단 표시 컴포넌트
-export function UserProfile({ user, onSignOut }: { user: any; onSignOut: () => void }) {
+export function UserProfile({
+  user,
+  onSignOut,
+}: {
+  user: any;
+  onSignOut: () => void;
+}) {
   const handleSignOut = async () => {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      
-      toast.success('로그아웃되었습니다');
+
+      toast.success("로그아웃되었습니다");
       onSignOut();
     } catch (error: any) {
-      console.error('로그아웃 오류:', error);
-      toast.error('로그아웃 실패');
+      console.error("로그아웃 오류:", error);
+      toast.error("로그아웃 실패");
     }
   };
 
@@ -319,9 +341,9 @@ export function UserProfile({ user, onSignOut }: { user: any; onSignOut: () => v
     <div className="flex items-center space-x-2">
       <div className="flex items-center space-x-2">
         {user.user_metadata?.avatar_url ? (
-          <img 
-            src={user.user_metadata.avatar_url} 
-            alt="프로필" 
+          <img
+            src={user.user_metadata.avatar_url}
+            alt="프로필"
             className="w-8 h-8 rounded-full"
           />
         ) : (
@@ -330,10 +352,10 @@ export function UserProfile({ user, onSignOut }: { user: any; onSignOut: () => v
           </div>
         )}
         <span className="text-sm font-medium">
-          {user.user_metadata?.name || user.email?.split('@')[0]}
+          {user.user_metadata?.name || user.email?.split("@")[0]}
         </span>
       </div>
-      
+
       <Button variant="ghost" size="sm" onClick={handleSignOut}>
         로그아웃
       </Button>

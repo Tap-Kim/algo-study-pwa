@@ -1,9 +1,22 @@
-import { useEffect, useState } from 'react';
-import { toast } from 'sonner@2.0.3';
-import { Button } from './ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { Switch } from './ui/switch';
-import { Bell, BellOff, Clock, Smartphone, Timer, Calendar } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "./ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
+import { Switch } from "./ui/switch";
+import {
+  Bell,
+  BellOff,
+  Clock,
+  Smartphone,
+  Timer,
+  Calendar,
+} from "lucide-react";
 
 interface NotificationSettings {
   dailyReminder: boolean;
@@ -15,14 +28,15 @@ interface NotificationSettings {
 }
 
 export function useNotificationManager() {
-  const [permission, setPermission] = useState<NotificationPermission>('default');
+  const [permission, setPermission] =
+    useState<NotificationPermission>("default");
   const [settings, setSettings] = useState<NotificationSettings>({
     dailyReminder: true,
-    dailyTime: '09:00',
+    dailyTime: "09:00",
     incompleteReminder: true,
     weeklyProgress: true,
     pushNotifications: false,
-    mobileOptimized: true
+    mobileOptimized: true,
   });
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -30,24 +44,27 @@ export function useNotificationManager() {
   useEffect(() => {
     // 모바일 환경 감지
     const checkMobile = () => {
-      const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      const isMobileDevice =
+        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+          navigator.userAgent
+        );
       setIsMobile(isMobileDevice);
     };
 
     checkMobile();
 
     // 알림 권한 확인
-    if ('Notification' in window) {
+    if ("Notification" in window) {
       setPermission(Notification.permission);
     }
 
     // localStorage에서 설정 불러오기
-    const savedSettings = localStorage.getItem('notification-settings');
+    const savedSettings = localStorage.getItem("notification-settings");
     if (savedSettings) {
       try {
         setSettings(JSON.parse(savedSettings));
       } catch (error) {
-        console.error('알림 설정 파싱 실패:', error);
+        console.error("알림 설정 파싱 실패:", error);
       }
     }
 
@@ -55,95 +72,96 @@ export function useNotificationManager() {
     checkPushSubscription();
 
     // 모바일 PWA 환경에서 알림 최적화
-    if (isMobile && 'serviceWorker' in navigator) {
+    if (isMobile && "serviceWorker" in navigator) {
       optimizeForMobile();
     }
   }, [isMobile]);
 
   const checkPushSubscription = async () => {
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
+    if ("serviceWorker" in navigator && "PushManager" in window) {
       try {
         const registration = await navigator.serviceWorker.ready;
         const subscription = await registration.pushManager.getSubscription();
         setIsSubscribed(!!subscription);
       } catch (error) {
-        console.error('푸시 알림 구독 상태 확인 실패:', error);
+        console.error("푸시 알림 구독 상태 확인 실패:", error);
       }
     }
   };
 
   const optimizeForMobile = () => {
     // 모바일 환경에 최적화된 알림 설정
-    if ('Notification' in window && Notification.permission === 'granted') {
+    if ("Notification" in window && Notification.permission === "granted") {
       // 배터리 사용량을 고려한 알림 스케줄링
       scheduleMobileOptimizedNotifications();
     }
   };
 
   const requestPermission = async (): Promise<boolean> => {
-    if (!('Notification' in window)) {
-      toast.error('이 브라우저는 알림을 지원하지 않습니다');
+    if (!("Notification" in window)) {
+      toast.error("이 브라우저는 알림을 지원하지 않습니다");
       return false;
     }
 
-    if (permission === 'granted') {
+    if (permission === "granted") {
       return true;
     }
 
     // 모바일에서는 사용자 친화적인 메시지 표시
     if (isMobile) {
-      toast.info('📱 일일 알고리즘 문제 알림을 받으시겠습니까?');
+      toast.info("📱 일일 알고리즘 문제 알림을 받으시겠습니까?");
     }
 
     const result = await Notification.requestPermission();
     setPermission(result);
 
-    if (result === 'granted') {
-      toast.success('알림이 활성화되었습니다! 🔔');
-      
+    if (result === "granted") {
+      toast.success("알림이 활성화되었습니다! 🔔");
+
       // 모바일에서 즉시 테스트 알림 표시
       if (isMobile) {
         setTimeout(() => {
           showWelcomeNotification();
         }, 1000);
       }
-      
+
       return true;
     } else {
-      toast.error('알림 권한이 거부되었습니다');
+      toast.error("알림 권한이 거부되었습니다");
       return false;
     }
   };
 
   const showWelcomeNotification = () => {
-    if (permission === 'granted') {
-      new Notification('알고데일리', {
-        body: '🎉 알림이 성공적으로 설정되었습니다! 매일 새로운 문제로 찾아뵙겠습니다.',
-        icon: '/icons/icon-192x192.png',
-        badge: '/icons/badge-72x72.png',
-        tag: 'welcome',
+    if (permission === "granted") {
+      new Notification("알고데일리", {
+        body: "🎉 알림이 성공적으로 설정되었습니다! 매일 새로운 문제로 찾아뵙겠습니다.",
+        icon: "/icons/icon-192x192.png",
+        badge: "/icons/badge-72x72.png",
+        tag: "welcome",
         requireInteraction: false,
         silent: false,
-        vibrate: isMobile ? [200, 100, 200] : undefined
       });
     }
   };
 
   const subscribeToPush = async (): Promise<boolean> => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      toast.error('푸시 알림이 지원되지 않습니다');
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      toast.error("푸시 알림이 지원되지 않습니다");
       return false;
     }
 
     try {
       const registration = await navigator.serviceWorker.ready;
-      
+
       // VAPID 공개 키 (실제 서비스에서는 서버에서 제공)
-      const vapidPublicKey = 'BExample-VAPID-Key-Replace-With-Your-Own-Key-123456789';
-      
+      const vapidPublicKey =
+        "BExample-VAPID-Key-Replace-With-Your-Own-Key-123456789";
+
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
+        // @ts-ignore - Uint8Array 타입 호환성 문제
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
       });
 
       // 서버에 구독 정보 전송 (모의)
@@ -151,20 +169,20 @@ export function useNotificationManager() {
 
       if (response.success) {
         setIsSubscribed(true);
-        toast.success('푸시 알림이 활성화되었습니다! 📲');
-        
+        toast.success("푸시 알림이 활성화되었습니다! 📲");
+
         // 모바일에서는 추가 안내
         if (isMobile) {
-          toast.info('앱이 백그라운드에 있어도 알림을 받을 수 있습니다.');
+          toast.info("앱이 백그라운드에 있어도 알림을 받을 수 있습니다.");
         }
-        
+
         return true;
       } else {
-        throw new Error('서버 구독 실패');
+        throw new Error("서버 구독 실패");
       }
     } catch (error) {
-      console.error('푸시 알림 구독 실패:', error);
-      toast.error('푸시 알림 활성화에 실패했습니다');
+      console.error("푸시 알림 구독 실패:", error);
+      toast.error("푸시 알림 활성화에 실패했습니다");
       return false;
     }
   };
@@ -173,37 +191,37 @@ export function useNotificationManager() {
     try {
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
-      
+
       if (subscription) {
         const successful = await subscription.unsubscribe();
-        
+
         if (successful) {
           // 서버에 구독 해제 알림
           await mockServerUnsubscribe(subscription.endpoint);
-          
+
           setIsSubscribed(false);
-          toast.success('푸시 알림이 비활성화되었습니다');
+          toast.success("푸시 알림이 비활성화되었습니다");
           return true;
         }
       }
-      
+
       return false;
     } catch (error) {
-      console.error('푸시 알림 구독 해제 실패:', error);
-      toast.error('푸시 알림 비활성화에 실패했습니다');
+      console.error("푸시 알림 구독 해제 실패:", error);
+      toast.error("푸시 알림 비활성화에 실패했습니다");
       return false;
     }
   };
 
   const scheduleMobileOptimizedNotifications = () => {
-    if (permission !== 'granted') return;
+    if (permission !== "granted") return;
 
     const now = new Date();
-    const [hours, minutes] = settings.dailyTime.split(':').map(Number);
-    
+    const [hours, minutes] = settings.dailyTime.split(":").map(Number);
+
     const scheduledTime = new Date();
     scheduledTime.setHours(hours, minutes, 0, 0);
-    
+
     // 오늘 시간이 지났으면 내일로 설정
     if (scheduledTime <= now) {
       scheduledTime.setDate(scheduledTime.getDate() + 1);
@@ -224,67 +242,57 @@ export function useNotificationManager() {
 
   const showDailyNotification = () => {
     const notificationOptions: NotificationOptions = {
-      body: '🧠 새로운 알고리즘 문제가 준비되었습니다! 오늘도 도전해보세요.',
-      icon: '/icons/icon-192x192.png',
-      badge: '/icons/badge-72x72.png',
-      tag: 'daily-reminder',
+      body: "🧠 새로운 알고리즘 문제가 준비되었습니다! 오늘도 도전해보세요.",
+      icon: "/icons/icon-192x192.png",
+      badge: "/icons/badge-72x72.png",
+      tag: "daily-reminder",
       requireInteraction: false,
-      actions: [
-        {
-          action: 'solve',
-          title: '문제 풀기',
-          icon: '/icons/action-solve.png'
-        },
-        {
-          action: 'later',
-          title: '나중에',
-          icon: '/icons/action-later.png'
-        }
-      ],
       data: {
-        url: '/?tab=today',
-        timestamp: Date.now()
-      }
+        url: "/?tab=today",
+        timestamp: Date.now(),
+      },
     };
 
-    // 모바일 환경에서 진동 추가
+    // 모바일 환경에서 소리 활성화
     if (isMobile) {
-      notificationOptions.vibrate = [100, 50, 100];
       notificationOptions.silent = false;
     }
 
-    new Notification('알고데일리', notificationOptions);
+    new Notification("알고데일리", notificationOptions);
   };
 
   const showTestNotification = () => {
-    if (permission !== 'granted') {
-      toast.error('먼저 알림을 활성화해주세요');
+    if (permission !== "granted") {
+      toast.error("먼저 알림을 활성화해주세요");
       return;
     }
 
     const notificationOptions: NotificationOptions = {
-      body: '테스트 알림입니다! 🚀 알림이 정상적으로 작동하고 있습니다.',
-      icon: '/icons/icon-192x192.png',
-      tag: 'test-notification',
-      requireInteraction: false
+      body: "테스트 알림입니다! 🚀 알림이 정상적으로 작동하고 있습니다.",
+      icon: "/icons/icon-192x192.png",
+      tag: "test-notification",
+      requireInteraction: false,
     };
 
-    // 모바일에서는 진동 추가
+    // 모바일에서는 소리 활성화
     if (isMobile) {
-      notificationOptions.vibrate = [200, 100, 200];
+      notificationOptions.silent = false;
     }
 
-    new Notification('알고데일리 테스트', notificationOptions);
-    toast.success('테스트 알림이 전송되었습니다!');
+    new Notification("알고데일리 테스트", notificationOptions);
+    toast.success("테스트 알림이 전송되었습니다!");
   };
 
   const updateSettings = (newSettings: Partial<NotificationSettings>) => {
     const updatedSettings = { ...settings, ...newSettings };
     setSettings(updatedSettings);
-    
+
     // localStorage에 저장
-    localStorage.setItem('notification-settings', JSON.stringify(updatedSettings));
-    
+    localStorage.setItem(
+      "notification-settings",
+      JSON.stringify(updatedSettings)
+    );
+
     // 일일 알림 설정이 변경되면 스케줄 재설정
     if (newSettings.dailyReminder !== undefined || newSettings.dailyTime) {
       if (isMobile) {
@@ -292,28 +300,28 @@ export function useNotificationManager() {
       }
     }
 
-    toast.success('알림 설정이 업데이트되었습니다');
+    toast.success("알림 설정이 업데이트되었습니다");
   };
 
   // 모의 서버 함수들
-  const mockServerSubscribe = async (subscription: PushSubscription) => {
+  const mockServerSubscribe = async (_subscription: PushSubscription) => {
     // 실제 구현에서는 서버 API 호출
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     return { success: true };
   };
 
-  const mockServerUnsubscribe = async (endpoint: string) => {
+  const mockServerUnsubscribe = async (_endpoint: string) => {
     // 실제 구현에서는 서버 API 호출
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     return { success: true };
   };
 
   // VAPID 키 변환 함수
   function urlBase64ToUint8Array(base64String: string): Uint8Array {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding)
-      .replace(/-/g, '+')
-      .replace(/_/g, '/');
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
 
     const rawData = window.atob(base64);
     const outputArray = new Uint8Array(rawData.length);
@@ -334,7 +342,7 @@ export function useNotificationManager() {
     unsubscribeFromPush,
     scheduleMobileOptimizedNotifications,
     showTestNotification,
-    updateSettings
+    updateSettings,
   };
 }
 
@@ -349,7 +357,7 @@ export function NotificationSettings() {
     subscribeToPush,
     unsubscribeFromPush,
     showTestNotification,
-    updateSettings
+    updateSettings,
   } = useNotificationManager();
 
   const handlePushToggle = async (enabled: boolean) => {
@@ -371,36 +379,37 @@ export function NotificationSettings() {
         <CardTitle className="flex items-center space-x-2">
           <Bell className="h-5 w-5" />
           <span>알림 설정</span>
-          {isMobile && (
-            <Smartphone className="h-4 w-4 text-blue-500" title="모바일 최적화됨" />
-          )}
+          {isMobile && <Smartphone className="h-4 w-4 text-blue-500" />}
         </CardTitle>
         <CardDescription>
           일일 알림과 진도 알림을 관리하세요
-          {isMobile && ' (모바일 환경에 최적화됨)'}
+          {isMobile && " (모바일 환경에 최적화됨)"}
         </CardDescription>
       </CardHeader>
-      
+
       <CardContent className="space-y-6">
         {/* 권한 상태 */}
         <div className="flex items-center justify-between p-3 bg-muted rounded-md">
           <div className="flex items-center space-x-2">
-            {permission === 'granted' ? (
+            {permission === "granted" ? (
               <Bell className="h-4 w-4 text-green-500" />
             ) : (
               <BellOff className="h-4 w-4 text-gray-400" />
             )}
             <div>
               <span className="text-sm font-medium">
-                알림 상태: {permission === 'granted' ? '활성화됨' : '비활성화됨'}
+                알림 상태:{" "}
+                {permission === "granted" ? "활성화됨" : "비활성화됨"}
               </span>
-              {isMobile && permission === 'granted' && (
-                <p className="text-xs text-muted-foreground">모바일 환경에 최적화됨</p>
+              {isMobile && permission === "granted" && (
+                <p className="text-xs text-muted-foreground">
+                  모바일 환경에 최적화됨
+                </p>
               )}
             </div>
           </div>
-          
-          {permission !== 'granted' && (
+
+          {permission !== "granted" && (
             <Button size="sm" onClick={requestPermission}>
               활성화
             </Button>
@@ -420,8 +429,10 @@ export function NotificationSettings() {
           </div>
           <Switch
             checked={settings.dailyReminder}
-            onCheckedChange={(checked) => updateSettings({ dailyReminder: checked })}
-            disabled={permission !== 'granted'}
+            onCheckedChange={(checked) =>
+              updateSettings({ dailyReminder: checked })
+            }
+            disabled={permission !== "granted"}
           />
         </div>
 
@@ -456,8 +467,10 @@ export function NotificationSettings() {
           </div>
           <Switch
             checked={settings.incompleteReminder}
-            onCheckedChange={(checked) => updateSettings({ incompleteReminder: checked })}
-            disabled={permission !== 'granted'}
+            onCheckedChange={(checked) =>
+              updateSettings({ incompleteReminder: checked })
+            }
+            disabled={permission !== "granted"}
           />
         </div>
 
@@ -474,8 +487,10 @@ export function NotificationSettings() {
           </div>
           <Switch
             checked={settings.weeklyProgress}
-            onCheckedChange={(checked) => updateSettings({ weeklyProgress: checked })}
-            disabled={permission !== 'granted'}
+            onCheckedChange={(checked) =>
+              updateSettings({ weeklyProgress: checked })
+            }
+            disabled={permission !== "granted"}
           />
         </div>
 
@@ -486,18 +501,20 @@ export function NotificationSettings() {
               <Smartphone className="h-4 w-4 text-muted-foreground" />
               <span>푸시 알림</span>
               {isMobile && (
-                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">권장</span>
+                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                  권장
+                </span>
               )}
             </div>
             <p className="text-sm text-muted-foreground">
               앱이 닫혀있어도 알림을 받습니다
-              {isMobile && ' (모바일에서 권장)'}
+              {isMobile && " (모바일에서 권장)"}
             </p>
           </div>
           <Switch
             checked={settings.pushNotifications && isSubscribed}
             onCheckedChange={handlePushToggle}
-            disabled={permission !== 'granted'}
+            disabled={permission !== "granted"}
           />
         </div>
 
@@ -506,7 +523,7 @@ export function NotificationSettings() {
           <Button
             variant="outline"
             onClick={showTestNotification}
-            disabled={permission !== 'granted'}
+            disabled={permission !== "granted"}
             className="w-full"
           >
             <Bell className="h-4 w-4 mr-2" />
@@ -537,7 +554,7 @@ export function NotificationSettings() {
 export function NotificationStatus() {
   const { permission, settings, isMobile } = useNotificationManager();
 
-  if (permission !== 'granted' || !settings.dailyReminder) {
+  if (permission !== "granted" || !settings.dailyReminder) {
     return null;
   }
 
